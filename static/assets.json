@@ -1,0 +1,51 @@
+{
+  "time_scale": 72.0,
+  "hero": {
+    "small": {
+      "source": "ladder_100m/n0064/trial_00002",
+      "success": false,
+      "final_distance_cm": 38.5,
+      "planning_total_s": 383.4,
+      "planning_per_decision_s": 21.3,
+      "clip_s": 5.33
+    },
+    "large": {
+      "source": "ladder_1b/n0064/trial_00002",
+      "success": true,
+      "final_distance_cm": 0.6,
+      "planning_total_s": 1731.6,
+      "planning_per_decision_s": 96.2,
+      "clip_s": 24.05
+    },
+    "ours": {
+      "source": "cascade_1b_100m_m16/n0064/trial_00002",
+      "success": false,
+      "final_distance_cm": 6.0,
+      "planning_total_s": 818.1,
+      "planning_per_decision_s": 45.4,
+      "clip_s": 11.36
+    }
+  },
+  "gallery": {
+    "gallery_fast_cascade_seed0": {
+      "source": "fast_cascade_1b_100m_m32/n0128/trial_00000",
+      "success": true,
+      "final_distance_cm": 0.6
+    },
+    "gallery_fast_cascade_seed1": {
+      "source": "fast_cascade_1b_100m_m32/n0128/trial_00001",
+      "success": true,
+      "final_distance_cm": 0.5
+    },
+    "gallery_cascade_seed0": {
+      "source": "cascade_1b_100m_m16/n0064/trial_00000",
+      "success": true,
+      "final_distance_cm": 1.5
+    },
+    "gallery_cascade_seed6": {
+      "source": "cascade_1b_100m_m16/n0064/trial_00006",
+      "success": true,
+      "final_distance_cm": 0.9
+    }
+  }
+}

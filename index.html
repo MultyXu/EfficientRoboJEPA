@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EfficientRoboJEPA</title>
+  <meta name="description" content="EfficientRoboJEPA: scaling JEPA world-model inference for robotic manipulation with quantization and a speculative-decoding cascade.">
+  <link rel="icon" href="static/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/style.css">
+  <script src="static/js/main.js" defer></script>
+</head>
+<body>
+<button class="theme-btn" id="theme-btn" aria-label="Toggle dark mode">☾</button>
+<div class="tooltip" id="tooltip"></div>
+
+<!-- ============ 1. Title & team ============ -->
+<header class="hero-head">
+  <div class="container is-max-desktop">
+    <img class="logo" src="static/img/logo.svg" alt="">
+    <h1 class="paper-title"><span class="accent">EfficientRoboJEPA</span><span class="tbd">title TBD</span></h1>
+    <p class="paper-subtitle">Scaling JEPA Inference for Robotic Manipulation</p>
+    <div class="authors">
+      <span>Michal Lewkowicz</span><span>Aryan Naveen</span><span>Neehal Tumma</span><span>Yutong Wen</span><span>Multy Xu</span>
+    </div>
+    <div class="affil">TinyML course project · equal contribution, names in alphabetical order by last name <!-- TODO: course / affiliation --></div>
+    <div class="links">
+      <a class="btn is-disabled" href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v15H6zM14 3v5h5"/></svg>Report (soon)</a>
+      <a class="btn is-disabled" href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.7 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Code (soon)</a>
+      <a class="btn" href="https://arxiv.org/abs/2610.10515"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>RoboJEPA (base model)</a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ 2. Hero: rollouts + efficiency plot ============ -->
+<section class="teaser">
+  <div class="wide">
+    <div class="teaser-grid">
+      <div>
+        <div class="rollouts">
+          <div class="panel goal">
+            <div class="panel-head"><span class="swatch" style="background:var(--ink-3)"></span>Goal image</div>
+            <img src="static/img/hero_goal.png" alt="Goal image: arm reaching past the obstacle">
+            <div class="panel-foot">Reach this pose without hitting the obstacle.</div>
+          </div>
+          <!-- data-planning = total planning seconds for the episode (static/assets.json) -->
+          <div class="panel small" data-role="small" data-planning="383.4">
+            <div class="panel-head"><span class="swatch"></span>Small · 100M</div>
+            <video src="static/videos/hero_small.mp4" muted playsinline preload="auto"></video>
+            <span class="verdict fail">✗ fail · 38.5 cm</span>
+            <div class="panel-foot">
+              <div class="clock"><span>planning <b class="t-plan">0:00</b></span><span>step <span class="t-step">0</span>/18</span></div>
+              <div class="bar"><i></i></div>
+            </div>
+          </div>
+          <div class="panel large" data-role="large" data-planning="1731.6">
+            <div class="panel-head"><span class="swatch"></span>Large · 1B</div>
+            <video src="static/videos/hero_large.mp4" muted playsinline preload="auto"></video>
+            <span class="verdict ok">✓ success · 0.6 cm</span>
+            <div class="panel-foot">
+              <div class="clock"><span>planning <b class="t-plan">0:00</b></span><span>step <span class="t-step">0</span>/18</span></div>
+              <div class="bar"><i></i></div>
+            </div>
+          </div>
+          <div class="panel ours" data-role="ours" data-planning="818.1">
+            <div class="panel-head"><span class="swatch"></span>Ours · cascade</div>
+            <video src="static/videos/hero_ours.mp4" muted playsinline preload="auto"></video>
+            <span class="verdict ok">✓ success · 6.0 cm</span>
+            <div class="panel-foot">
+              <div class="clock"><span>planning <b class="t-plan">0:00</b></span><span>step <span class="t-step">0</span>/18</span></div>
+              <div class="bar"><i></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="scrub-row">
+          <input type="range" id="hero-scrub" min="0" max="1000" value="0" aria-label="Scrub all three rollouts">
+          <span class="note" id="scrub-label">elapsed planning time 0:00</span>
+        </div>
+        <div class="teaser-controls">
+          <button class="chip" id="hero-play">❚❚ Pause</button>
+          <button class="chip" id="hero-restart">↺ Restart</button>
+          <span class="note">Playback:</span>
+          <button class="chip" data-hero-mode="wall" aria-pressed="true">real planning time (72× faster)</button>
+          <button class="chip" data-hero-mode="step" aria-pressed="false">aligned by step</button>
+        </div>
+        <p class="caption">
+          <span class="prelim">PRELIMINARY</span>Same ObstacleReach scene (seed 2, CoffeeMachine obstacle, N = 64
+          candidates), left camera. Each clip plays at a speed proportional to the real planning time.
+          The 100M model is fast but stops 38.5 cm away. 1B reaches the goal but needs 96 s per decision. Our cascade
+          (a 100M draft scores 64 candidates, 1B re-scores the top 16) ends 6 cm from the goal in less than half 1B's
+          time. For this placeholder clip, success means within 10 cm (the benchmark uses 5 cm). These clips will be replaced with the final int8 + cascade setting.
+        </p>
+      </div>
+      <div class="plot-card">
+        <h4>Quality vs. planning cost</h4>
+        <p class="sub" id="plot-sub"></p>
+        <div class="plot-toggle">
+          <button class="chip" data-plot="fast" aria-pressed="true">Fast benchmark</button>
+          <button class="chip" data-plot="full" aria-pressed="false">Full preset (hero)</button>
+        </div>
+        <svg id="effplot" role="img" aria-label="Final distance versus planning time per decision"></svg>
+        <div class="legend">
+          <span style="--c:var(--small)">smaller models</span>
+          <span style="--c:var(--large)">1B (large)</span>
+          <span style="--c:var(--ours)">ours ★</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. Abstract ============ -->
+<section class="section">
+  <div class="container is-max-desktop prose">
+    <h2 class="section-title">Abstract</h2>
+    <p>
+      Latent world models such as <strong>RoboJEPA</strong> plan robot actions by imagining the future: a
+      cross-entropy-method (CEM) planner rolls a learned predictor forward under many sampled action sequences and
+      executes the one whose predicted outcome is closest to a goal image. Planning quality improves with both
+      <em>model size</em> and the <em>number of sampled candidates</em>, but planning cost grows with their product:
+      on one RTX 5090, a 1B predictor takes about 96 s per decision. We study how to buy large-model, many-sample
+      planning quality at a smaller compute budget. We combine two inference-time techniques that need no
+      retraining.
+    </p>
+    <ol>
+      <li><strong>Quantization:</strong> int8 <strong>SmoothQuant</strong> weights and activations, plus 8-bit
+        <strong>SageAttention</strong>. This cuts 1B predictor latency by 23% with a negligible +0.5% prediction
+        error.</li>
+      <li><strong>Speculative-decoding cascade:</strong> a small draft model scores every candidate, and the large
+        model re-scores only the most promising ones.</li>
+    </ol>
+    <p>
+      On a fast ObstacleReach benchmark, the cascade matches the 1B planner that scores all 128 candidates (14.2 vs
+      14.3 cm mean final distance) with <strong>1.95× less planning time</strong>.
+      <span class="prelim">PRELIMINARY</span>
+    </p>
+  </div>
+</section>
+
+<!-- ============ 4. Motivation ============ -->
+<section class="section" style="background:var(--surface)">
+  <div class="container is-max-desktop prose">
+    <h2 class="section-title">Motivation</h2>
+    <p>
+      <strong>Naive rollouts are sample-inefficient, and therefore slow.</strong> Every CEM iteration rolls out all N
+      candidates for H steps with the full predictor, even though most candidates are clearly bad and are discarded
+      after one look. Only a handful of elites shape the next iteration. Each decision repeats this for 10–15
+      iterations, so the world model runs tens of thousands of times per episode.
+    </p>
+    <div class="stats">
+      <div class="stat"><div class="num">8.5 → 31 min</div><div class="lbl">per episode, 100M → 1B (N = 64)</div></div>
+      <div class="stat"><div class="num">37.1 → 17.9 cm</div><div class="lbl">final distance, 100M → 1B (N = 64, 10 episodes)</div></div>
+      <div class="stat"><div class="num">17.2 → 14.3 cm</div><div class="lbl">1B with 32 → 128 candidates (fast benchmark)</div></div>
+    </div>
+    <p>
+      <strong>Bigger models and more samples both help.</strong> With the same budget, final distance drops steadily
+      with model size (50M 36.6, 100M 37.1, 300M 24.2, 1B 17.9 cm), and giving the 1B planner 4× more candidates
+      helps further. Both levers cost time, which a robot running in real time does not have.
+    </p>
+    <p class="question">
+      Can we reach the large model's (many-sample) performance within the time budget of a small model?
+    </p>
+  </div>
+</section>
+
+<!-- ============ 5. Method ============ -->
+<section class="section">
+  <div class="container is-max-desktop prose">
+    <h2 class="section-title">Method</h2>
+
+    <h3 class="sub-title">Preliminary: planning with RoboJEPA</h3>
+    <div class="diagram">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="RoboJEPA planning pipeline">
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink-3)"/></marker>
+          <marker id="aho" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ours)"/></marker>
+        </defs>
+        <!-- inputs -->
+        <rect class="box" x="16" y="48" width="128" height="64" rx="10"/>
+        <text class="t" x="80" y="76" text-anchor="middle">Observation</text><text class="s" x="80" y="96" text-anchor="middle">2 cameras + state</text>
+        <rect class="box" x="16" y="188" width="128" height="64" rx="10"/>
+        <text class="t" x="80" y="216" text-anchor="middle">Goal image</text><text class="s" x="80" y="236" text-anchor="middle">target pose</text>
+        <!-- encoder -->
+        <rect class="box frozen" x="182" y="48" width="132" height="204" rx="10"/>
+        <text class="t" x="248" y="136" text-anchor="middle">V-JEPA 2.1</text><text class="t" x="248" y="155" text-anchor="middle">encoder</text>
+        <text class="s" x="248" y="176" text-anchor="middle">ViT-G · frozen</text>
+        <path class="arrow" d="M144 80H180" marker-end="url(#ah)"/><path class="arrow" d="M144 220H180" marker-end="url(#ah)"/>
+        <!-- latent tokens -->
+        <g transform="translate(340 62)"><rect class="tok" width="11" height="11" rx="2"/><rect class="tok" x="14" width="11" height="11" rx="2"/><rect class="tok" x="28" width="11" height="11" rx="2"/><rect class="tok" y="14" width="11" height="11" rx="2"/><rect class="tok" x="14" y="14" width="11" height="11" rx="2"/><rect class="tok" x="28" y="14" width="11" height="11" rx="2"/></g>
+        <text class="s" x="360" y="110" text-anchor="middle">z<tspan font-size="9" dy="3">t</tspan></text>
+        <g transform="translate(340 202)"><rect class="tok g" width="11" height="11" rx="2"/><rect class="tok g" x="14" width="11" height="11" rx="2"/><rect class="tok g" x="28" width="11" height="11" rx="2"/><rect class="tok g" y="14" width="11" height="11" rx="2"/><rect class="tok g" x="14" y="14" width="11" height="11" rx="2"/><rect class="tok g" x="28" y="14" width="11" height="11" rx="2"/></g>
+        <text class="s" x="360" y="250" text-anchor="middle">z<tspan font-size="9" dy="3">goal</tspan></text>
+        <path class="arrow" d="M314 80H334" marker-end="url(#ah)"/><path class="arrow" d="M314 220H334" marker-end="url(#ah)"/>
+        <!-- predictor -->
+        <rect class="box large" x="410" y="36" width="190" height="96" rx="10"/>
+        <text class="t" x="505" y="64" text-anchor="middle">Predictor (world model)</text>
+        <text class="s" x="505" y="84" text-anchor="middle">action-conditioned, KV-cached</text>
+        <text class="s" x="505" y="102" text-anchor="middle">rolls out H steps for</text>
+        <text class="s" x="505" y="119" text-anchor="middle">each of N candidates</text>
+        <path class="arrow" d="M384 80H408" marker-end="url(#ah)"/>
+        <!-- cost -->
+        <rect class="box" x="640" y="36" width="150" height="96" rx="10"/>
+        <text class="t" x="715" y="68" text-anchor="middle">Goal cost</text>
+        <text class="s" x="715" y="90" text-anchor="middle">‖ẑ<tspan font-size="9" dy="3">t+h</tspan><tspan dy="-3"> − z</tspan><tspan font-size="9" dy="3">goal</tspan><tspan dy="-3">‖₁</tspan></text>
+        <text class="s" x="715" y="110" text-anchor="middle">per camera view</text>
+        <path class="arrow" d="M600 84H638" marker-end="url(#ah)"/>
+        <path class="arrow" d="M384 222H715V134" marker-end="url(#ah)"/>
+        <!-- CEM -->
+        <rect class="box" x="830" y="36" width="154" height="96" rx="10"/>
+        <text class="t" x="907" y="68" text-anchor="middle">CEM update</text>
+        <text class="s" x="907" y="90" text-anchor="middle">top-k elites →</text>
+        <text class="s" x="907" y="108" text-anchor="middle">new mean / std</text>
+        <path class="arrow" d="M790 84H828" marker-end="url(#ah)"/>
+        <path class="loop" d="M907 36V14H505V34" marker-end="url(#ah)"/>
+        <text class="s" x="706" y="10" text-anchor="middle">resample N candidates · repeat I iterations</text>
+        <!-- execute -->
+        <rect class="box ours" x="830" y="190" width="154" height="62" rx="10"/>
+        <text class="t" x="907" y="217" text-anchor="middle">Execute a₁</text><text class="s" x="907" y="236" text-anchor="middle">MPC: replan next step</text>
+        <path class="arrow ours" d="M907 132V188" marker-end="url(#aho)"/>
+        <text class="s" x="505" y="168" text-anchor="middle">cost per decision ∝ N × H × I × predictor latency</text>
+      </svg>
+    </div>
+    <p class="fig-caption">
+      RoboJEPA encodes the current and goal images with a frozen V-JEPA 2.1 encoder. CEM then searches action
+      sequences by rolling every candidate through the predictor and scoring its predicted latents against the goal.
+      Almost all of the time goes to the predictor box.
+    </p>
+
+    <h3 class="sub-title">Ours: quantized predictor + speculative-decoding cascade</h3>
+    <div class="diagram">
+      <svg viewBox="0 0 1000 330" role="img" aria-label="Cascade with draft and target models">
+        <defs>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink-3)"/></marker>
+        </defs>
+        <!-- N candidates -->
+        <text class="t" x="60" y="30" text-anchor="middle">N candidates</text>
+        <g>
+          <circle class="cand" cx="40" cy="56" r="7"/><circle class="cand" cx="62" cy="56" r="7"/><circle class="cand" cx="84" cy="56" r="7"/>
+          <circle class="cand" cx="40" cy="78" r="7"/><circle class="cand" cx="62" cy="78" r="7"/><circle class="cand" cx="84" cy="78" r="7"/>
+          <circle class="cand" cx="40" cy="100" r="7"/><circle class="cand" cx="62" cy="100" r="7"/><circle class="cand" cx="84" cy="100" r="7"/>
+          <circle class="cand" cx="40" cy="122" r="7"/><circle class="cand" cx="62" cy="122" r="7"/><circle class="cand" cx="84" cy="122" r="7"/>
+        </g>
+        <text class="s" x="62" y="152" text-anchor="middle">e.g. N = 128</text>
+        <path class="arrow" d="M104 90H150" marker-end="url(#ah2)"/>
+        <!-- draft -->
+        <rect class="box small" x="152" y="40" width="200" height="104" rx="10"/>
+        <text class="t" x="252" y="68" text-anchor="middle">Draft model · 100M</text>
+        <text class="s" x="252" y="88" text-anchor="middle">scores all N candidates</text>
+        <text class="s" x="252" y="106" text-anchor="middle">~4× cheaper per candidate</text>
+        <text class="tag" x="252" y="128" text-anchor="middle">int8 SmoothQuant + SageAttn</text>
+        <path class="arrow" d="M352 90H398" marker-end="url(#ah2)"/>
+        <!-- top M -->
+        <text class="t" x="440" y="30" text-anchor="middle">keep top M</text>
+        <g>
+          <circle class="cand kept" cx="418" cy="67" r="7"/><circle class="cand kept" cx="440" cy="67" r="7"/><circle class="cand kept" cx="462" cy="67" r="7"/>
+          <circle class="cand kept" cx="418" cy="89" r="7"/><circle class="cand kept" cx="440" cy="89" r="7"/><circle class="cand kept" cx="462" cy="89" r="7"/>
+          <circle class="cand" cx="418" cy="111" r="7" opacity=".25"/><circle class="cand" cx="440" cy="111" r="7" opacity=".25"/><circle class="cand" cx="462" cy="111" r="7" opacity=".25"/>
+        </g>
+        <text class="s" x="440" y="152" text-anchor="middle">M = 32 (draft ranking)</text>
+        <path class="arrow" d="M482 90H528" marker-end="url(#ah2)"/>
+        <!-- target -->
+        <rect class="box large" x="530" y="40" width="200" height="104" rx="10"/>
+        <text class="t" x="630" y="68" text-anchor="middle">Target model · 1B</text>
+        <text class="s" x="630" y="88" text-anchor="middle">re-scores only the top M</text>
+        <text class="s" x="630" y="106" text-anchor="middle">cost ∝ M, not N</text>
+        <text class="tag" x="630" y="128" text-anchor="middle">int8 SmoothQuant + SageAttn</text>
+        <path class="arrow" d="M730 90H776" marker-end="url(#ah2)"/>
+        <!-- elites -->
+        <text class="t" x="808" y="30" text-anchor="middle">elites</text>
+        <g><circle class="cand elite" cx="797" cy="78" r="7"/><circle class="cand elite" cx="819" cy="78" r="7"/><circle class="cand elite" cx="797" cy="100" r="7"/><circle class="cand elite" cx="819" cy="100" r="7"/></g>
+        <text class="s" x="808" y="152" text-anchor="middle">chosen by target</text>
+        <path class="arrow" d="M840 90H864" marker-end="url(#ah2)"/>
+        <rect class="box" x="866" y="56" width="120" height="68" rx="10"/>
+        <text class="t" x="926" y="86" text-anchor="middle">CEM update</text><text class="s" x="926" y="105" text-anchor="middle">→ resample</text>
+        <path class="loop" d="M926 124V176H62V160" marker-end="url(#ah2)"/>
+        <text class="s" x="494" y="194" text-anchor="middle">next CEM iteration</text>
+        <!-- two technique cards -->
+        <rect class="box ours" x="16" y="222" width="474" height="92" rx="10"/>
+        <text class="t" x="34" y="248">① Faster predictor (both models)</text>
+        <text class="s" x="34" y="270">W8A8 SmoothQuant: per-channel smoothing (α = 0.7, DROID calibration)</text>
+        <text class="s" x="34" y="288">moves activation outliers into the weights · 8-bit SageAttention</text>
+        <text class="s" x="34" y="306">1B: 255 → 197 ms/step (−23%), holdout error +0.5%</text>
+        <rect class="box ours" x="510" y="222" width="474" height="92" rx="10"/>
+        <text class="t" x="528" y="248">② Speculative-decoding cascade</text>
+        <text class="s" x="528" y="270">the draft proposes, the target verifies, at the candidate level</text>
+        <text class="s" x="528" y="288">every elite still uses target-model scores</text>
+        <text class="s" x="528" y="306">many-sample search at roughly the cost of M target rollouts</text>
+      </svg>
+    </div>
+    <p class="fig-caption">
+      Each CEM iteration, the cheap draft model ranks all N candidates and the large target model re-scores only the
+      top M. Elites, and therefore the executed action, are always chosen by the target. Both models run the
+      quantized predictor. The planner also sums the goal cost over every rollout step and down-weights the wrist
+      camera (benchmark settings).
+    </p>
+  </div>
+</section>
+
+<!-- ============ 6. Results ============ -->
+<section class="section" style="background:var(--surface)">
+  <div class="container is-max-desktop prose">
+    <h2 class="section-title">Results</h2>
+
+    <h3 class="sub-title">① Quantization: faster predictor at negligible error</h3>
+    <div class="table-wrap">
+      <table class="res">
+        <thead><tr><th>predictor variant</th><th>100M ms/step</th><th>1B ms/step</th><th>100M holdout L1</th><th>1B holdout L1</th></tr></thead>
+        <tbody>
+          <tr><td>fp16 (baseline)</td><td>57.3</td><td>255.3</td><td>0.26392</td><td>0.23093</td></tr>
+          <tr><td>int8 (naive W8A8)</td><td>53.2</td><td>–</td><td>+0.28%</td><td>+1.81%</td></tr>
+          <tr><td>int8 SmoothQuant</td><td>52.6 (−8%)</td><td>214.8 (−16%)</td><td>+0.16%</td><td>+0.52%</td></tr>
+          <tr><td>fp16 + SageAttention</td><td>55.6 (−3%)</td><td>238.2 (−7%)</td><td>+0.005%</td><td>+0.009%</td></tr>
+          <tr class="ours"><td>int8 SmoothQuant + SageAttention</td><td class="best">51.3 (−10%)</td><td class="best">196.7 (−23%)</td><td>+0.17%</td><td>+0.53%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      RTX 5090. Planner-shaped input: 16 candidates, 4 context frames, 5-step rollout. L1 is the rollout prediction
+      error on 1024 DROID holdout clips, relative to fp16. The speed-up grows with model size, which is where it
+      matters most.
+    </p>
+
+    <h3 class="sub-title">② Speculative-decoding cascade: 1B quality with 128 candidates at half the time <span class="prelim">PRELIMINARY</span></h3>
+    <div class="table-wrap">
+      <table class="res">
+        <thead><tr><th>planner (all int8 + SageAttn)</th><th>success</th><th>mean final dist.</th><th>per-seed final dist. (cm)</th><th>planning s / decision</th><th>min / episode</th></tr></thead>
+        <tbody>
+          <tr class="large"><td>1B · N = 32</td><td>2/5</td><td>17.2 cm</td><td>1.3 · 0.8 · 32.2 · 37.2 · 14.5</td><td>11.0</td><td>5.2</td></tr>
+          <tr class="large"><td>1B · N = 128</td><td>2/5</td><td>14.3 cm</td><td>0.8 · 0.2 · 27.6 · 28.6 · 14.5</td><td>43.6</td><td>13.9</td></tr>
+          <tr class="ours"><td>Ours · 100M scores 128 → 1B re-scores 32</td><td>2/5</td><td class="best">14.2 cm</td><td>0.6 · 0.5 · 27.7 · 28.6 · 13.8</td><td class="best">22.4 (1.95×)</td><td>8.3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      Fast ObstacleReach benchmark: Toaster obstacle, 16 steps, horizon 5, CEM 5+3 iterations, seeds 0–4 (paired).
+      The cascade matches 1B at N = 128 on every seed (within 0.7 cm). 1B's share of the cascade's time equals 1B at
+      N = 32 (11.0 s). The rest is the draft, our next target for speed-up. Five seeds give wide confidence
+      intervals.
+    </p>
+
+    <h3 class="sub-title">③ Rollouts of our method</h3>
+    <div class="gallery">
+      <figure><video src="static/videos/gallery_fast_cascade_seed0.mp4" autoplay muted loop playsinline></video>
+        <figcaption><b>Fast benchmark · seed 0</b>, 0.6 cm. Left camera | wrist camera.</figcaption></figure>
+      <figure><video src="static/videos/gallery_fast_cascade_seed1.mp4" autoplay muted loop playsinline></video>
+        <figcaption><b>Fast benchmark · seed 1</b>, 0.5 cm.</figcaption></figure>
+      <figure><video src="static/videos/gallery_cascade_seed0.mp4" autoplay muted loop playsinline></video>
+        <figcaption><b>Full preset · seed 0</b> (CoffeeMachine), 1.5 cm.</figcaption></figure>
+      <figure><video src="static/videos/gallery_cascade_seed6.mp4" autoplay muted loop playsinline></video>
+        <figcaption><b>Full preset · seed 6</b> (CoffeeMachine), 0.9 cm. 1B alone fails this seed.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="section-title">BibTeX</h2>
+<pre class="bib">@misc{efficientrobojepa2026,
+  title  = {EfficientRoboJEPA: Scaling JEPA Inference for Robotic Manipulation},
+  author = {Lewkowicz, Michal and Naveen, Aryan and Tumma, Neehal and Wen, Yutong and Xu, Multy},
+  year   = {2026},
+  note   = {TinyML course project}
+}</pre>
+  </div>
+</section>
+
+<footer class="foot">
+  Built on <a href="https://github.com/facebookresearch/robo_jepa">RoboJEPA</a>. Page layout is original; results are
+  preliminary and will be updated.
+</footer>
+</body>
+</html>
