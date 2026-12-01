@@ -98,8 +98,16 @@ One paragraph covering:
    - frozen V-JEPA 2.1 encoder → latent tokens;
    - an action-conditioned predictor rolls out H steps for N candidates;
    - goal-distance cost → CEM update → execute the first action (MPC).
-2. **Ours** (inline SVG):
-   - an int8 SmoothQuant + SageAttention predictor, used by both models;
+2. **Ours** (inline SVG). It uses the same flow as diagram 1, but the shared blocks (observation, goal, encoder, goal cost,
+   CEM, execute) are compact, title-only boxes because diagram 1 already explains them. Only the predictor box is replaced, by a dashed "PREDICTOR (OURS)" region holding
+   N candidates → **draft predictor** (100M) → top M → **target predictor** (1B) → elites. A compact Goal cost
+   box below it scores both predictors' rollouts, and the resample loop returns to the N candidates. Below it:
+   - INT8 badges on the draft and target boxes;
+   - card ① shows the quantized predictor: a large FP16 block (attention + MLP) becomes a smaller INT8 block via
+     SmoothQuant + SageAttention, with an "activation outliers → smoothed" bar sketch and the 1B numbers
+     (−23% ms/step, +0.5% error);
+   - card ② shows the cascade cost: a 1B-scores-128 bar (43.6 s) above a draft + 1B stacked bar (11.4 + 11.0 s),
+     labelled 1.95× faster;
    - cascade: the draft scores all N candidates, keeps the top M, the target re-scores them, and elites come from
      the target's scores;
    - running cost and view weights, from the benchmark config.
